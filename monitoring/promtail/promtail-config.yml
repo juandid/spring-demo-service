@@ -1,0 +1,35 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: spring-demo-service
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: spring-demo-service
+          application: spring-demo-service
+          __path__: /var/log/spring-demo-service/*.log
+    pipeline_stages:
+      # Our logback encoder emits one JSON object per line. Extract fields so
+      # they're available to filter on in LogQL (e.g. `| json | traceId="..."`)
+      # without making high-cardinality fields like traceId indexed labels -
+      # only `level` becomes a label, since it has few distinct values.
+      - json:
+          expressions:
+            level: level
+            traceId: traceId
+            logger: logger_name
+            timestamp: '"@timestamp"'
+      - labels:
+          level:
+      - timestamp:
+          source: timestamp
+          format: RFC3339
